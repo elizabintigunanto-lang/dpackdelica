@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D-PACK - Delica Packaging Assistant</title>
+  
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Styling dasar untuk input number tanpa panah bawaan browser */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    
+    /* Utility class untuk menyembunyikan elemen */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 antialiased h-screen overflow-hidden flex flex-col items-center">
+
+  <!-- Kontainer Utama (Mirip layar HP) -->
+  <div class="w-full max-w-md h-full flex flex-col relative bg-white shadow-2xl overflow-hidden">
+    
+    <!-- ============================================== -->
+    <!-- 1. VIEW: LOGIN -->
+    <!-- ============================================== -->
+    <div id="view-login" class="absolute inset-0 z-50 flex flex-col bg-pink-600 p-6 overflow-hidden">
+      <!-- Decorative bg -->
+      <div class="absolute top-[-10%] right-[-20%] w-96 h-96 bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-50"></div>
+      <div class="absolute bottom-[-10%] left-[-20%] w-72 h-72 bg-pink-700 rounded-full mix-blend-multiply filter blur-3xl opacity-50"></div>
+
+      <div class="flex-1 flex flex-col justify-center items-center z-10 relative">
+        <div class="w-24 h-24 bg-white/20 rounded-3xl flex items-center justify-center mb-6 backdrop-blur-sm">
+          <i data-lucide="package" class="text-white w-12 h-12"></i>
+        </div>
+        <h1 class="text-4xl font-extrabold text-white mb-2 tracking-tight">D-PACK</h1>
+        <p class="text-pink-100 text-sm mb-10 tracking-widest uppercase">Delica Packaging Assistant</p>
+
+        <div class="bg-white rounded-[2rem] p-8 w-full shadow-2xl">
+          <h2 class="text-xl font-bold text-gray-800 mb-6">Mulai Sesi</h2>
+          <div class="space-y-4 mb-8">
+            <div>
+              <label class="block text-xs font-bold text-gray-500 mb-1">NAMA USER</label>
+              <input type="text" id="login-name" placeholder="Cth: Budi Santoso" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-pink-500 transition-all text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-500 mb-1">NIK / ID KARYAWAN</label>
+              <input type="text" id="login-nik" placeholder="Cth: 123456" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-pink-500 transition-all text-sm">
+            </div>
+          </div>
+          <button onclick="handleLogin()" class="w-full bg-pink-600 text-white font-bold py-4 rounded-xl hover:bg-pink-700 active:scale-95 transition-all shadow-lg shadow-pink-200 text-sm tracking-wide">
+            MASUK
+          </button>
+        </div>
+      </div>
+      <div class="text-center pb-4 z-10 text-pink-200 text-xs">v3.0 © 2026 Delica</div>
+    </div>
+
+
+    <!-- ============================================== -->
+    <!-- HEADERS (Dinamis tergantung view) -->
+    <!-- ============================================== -->
+    <div id="header-home" class="bg-pink-600 pt-12 pb-6 px-6 text-white rounded-b-[2rem] shadow-sm relative z-40 hidden shrink-0">
+      <div class="flex justify-between items-start mb-4">
+        <div>
+          <p class="text-pink-100 text-sm">Halo, selamat bekerja!</p>
+          <h1 id="user-display-name" class="text-2xl font-bold uppercase">-</h1>
+        </div>
+        <button onclick="handleLogout()" class="p-2 bg-white/20 rounded-full hover:bg-white/30 transition-colors">
+          <i data-lucide="log-out" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="text-center mt-4">
+        <h2 class="text-2xl font-extrabold tracking-tight">D-PACK</h2>
+        <p class="text-xs text-pink-100 uppercase tracking-wider">Delica Packaging Assistant</p>
+      </div>
+    </div>
+
+    <div id="header-other" class="bg-pink-600 pt-12 pb-4 px-4 text-white flex items-center shadow-sm relative z-40 hidden shrink-0">
+      <button onclick="switchView('home')" class="p-2 -ml-2 hover:bg-white/20 rounded-full transition-colors">
+        <i data-lucide="chevron-left" class="w-6 h-6"></i>
+      </button>
+      <h1 id="header-title" class="flex-1 text-center font-bold text-lg">Judul</h1>
+      <div class="w-10"></div>
+    </div>
+
+
+    <!-- ============================================== -->
+    <!-- MAIN CONTENT AREA (Scrollable) -->
+    <!-- ============================================== -->
+    <div class="flex-1 overflow-y-auto bg-gray-50 pb-24 relative">
+      
+      <!-- 2. VIEW: HOME -->
+      <div id="view-home" class="p-4 space-y-4 mt-2 hidden">
+        <div onclick="switchView('calc')" class="bg-white rounded-2xl p-4 flex items-center gap-4 shadow-sm border border-gray-100 active:scale-95 transition-transform cursor-pointer">
+          <div class="bg-pink-600 w-14 h-14 rounded-xl flex items-center justify-center text-white shadow-inner">
+            <i data-lucide="calculator" class="w-7 h-7"></i>
+          </div>
+          <div class="flex-1">
+            <h3 class="font-bold text-gray-800 text-lg">Start Calculation</h3>
+            <p class="text-gray-500 text-sm">Hitung konversi UOM SO</p>
+          </div>
+          <i data-lucide="chevron-right" class="text-gray-300 w-5 h-5"></i>
+        </div>
+
+        <div onclick="switchView('history')" class="bg-white rounded-2xl p-4 flex items-center gap-4 shadow-sm border border-gray-100 active:scale-95 transition-transform cursor-pointer">
+          <div class="bg-blue-600 w-14 h-14 rounded-xl flex items-center justify-center text-white shadow-inner">
+            <i data-lucide="history" class="w-7 h-7"></i>
+          </div>
+          <div class="flex-1">
+            <h3 class="font-bold text-gray-800 text-lg">History & Export</h3>
+            <p class="text-gray-500 text-sm">Unduh data ke Excel</p>
+          </div>
+          <i data-lucide="chevron-right" class="text-gray-300 w-5 h-5"></i>
+        </div>
+
+        <div onclick="switchView('knowledge')" class="bg-white rounded-2xl p-4 flex items-center gap-4 shadow-sm border border-gray-100 active:scale-95 transition-transform cursor-pointer">
+          <div class="bg-amber-500 w-14 h-14 rounded-xl flex items-center justify-center text-white shadow-inner">
+            <i data-lucide="book-open" class="w-7 h-7"></i>
+          </div>
+          <div class="flex-1">
+            <h3 class="font-bold text-gray-800 text-lg">Packaging Knowledge</h3>
+            <p class="text-gray-500 text-sm">Informasi & Fungsi Packaging</p>
+          </div>
+          <i data-lucide="chevron-right" class="text-gray-300 w-5 h-5"></i>
+        </div>
+      </div>
+
+      <!-- 3. VIEW: CALCULATOR -->
+      <div id="view-calc" class="p-4 space-y-6 hidden">
+        <!-- Section 1 -->
+        <section>
+          <h3 class="text-sm font-bold text-pink-600 mb-2">1. Pilih Packaging</h3>
+          <div class="relative">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 relative flex items-center z-20">
+              <input type="text" id="calc-search" oninput="handleSearchInput()" onclick="document.getElementById('calc-dropdown').classList.remove('hidden')" placeholder="Ketik nama atau SKU..." class="w-full bg-transparent outline-none font-medium text-gray-800 pr-8 text-sm">
+              <button id="calc-clear-btn" onclick="clearSelection()" class="absolute right-4 text-gray-400 hover:text-pink-600 font-bold text-lg hidden">&#x2715;</button>
+              <i id="calc-search-icon" data-lucide="search" class="absolute right-4 text-gray-400 w-4 h-4"></i>
+            </div>
+            <div id="calc-dropdown" class="absolute z-30 w-full mt-2 bg-white rounded-xl shadow-xl border border-gray-100 max-h-60 overflow-y-auto hidden">
+              <!-- JS will populate options here -->
+            </div>
+          </div>
+        </section>
+
+        <div id="calc-content-area" class="opacity-50 pointer-events-none space-y-6">
+          <!-- Section 2 -->
+          <section>
+            <div class="flex justify-between items-center mb-2">
+              <h3 class="text-sm font-bold text-pink-600">2. Informasi Packaging</h3>
+              <span class="text-[9px] text-pink-600 font-bold bg-pink-50 border border-pink-100 px-2 py-0.5 rounded uppercase tracking-wider">Data Paten</span>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 grid grid-cols-3 gap-3 text-center">
+              <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+                <span class="block text-[9px] text-gray-400 font-bold mb-1">PCS/PACK</span>
+                <span id="info-pcs-pack" class="font-bold text-gray-800 text-sm">-</span>
+              </div>
+              <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+                <span class="block text-[9px] text-gray-400 font-bold mb-1">PACK/CTN</span>
+                <span id="info-pack-ctn" class="font-bold text-gray-800 text-sm">-</span>
+              </div>
+              <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-100">
+                <span class="block text-[9px] text-gray-400 font-bold mb-1">PCS/CTN</span>
+                <span id="info-pcs-ctn" class="font-bold text-gray-800 text-sm">-</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Section 3 -->
+          <section>
+            <h3 class="text-sm font-bold text-pink-600 mb-2">3. Jumlah Fisik (Actual)</h3>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+              
+              <div class="flex items-center justify-between py-2 border-b border-gray-100">
+                <span class="text-gray-600 font-medium text-sm">CTN</span>
+                <div class="flex items-center bg-gray-50 rounded-lg p-1 border border-gray-200">
+                  <button onclick="changeQty('qty-ctn', -1)" class="w-8 h-8 flex items-center justify-center bg-white rounded-md shadow-sm text-gray-500 hover:text-pink-600 active:bg-gray-100"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                  <input type="number" id="qty-ctn" value="0" class="w-14 text-center font-bold text-base bg-transparent outline-none text-gray-800" onfocus="if(this.value==='0')this.value=''" onblur="if(this.value==='')this.value='0'">
+                  <button onclick="changeQty('qty-ctn', 1)" class="w-8 h-8 flex items-center justify-center bg-white rounded-md shadow-sm text-pink-600 active:bg-pink-50"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between py-2 border-b border-gray-100">
+                <span class="text-gray-600 font-medium text-sm">PACK</span>
+                <div class="flex items-center bg-gray-50 rounded-lg p-1 border border-gray-200">
+                  <button onclick="changeQty('qty-pack', -1)" class="w-8 h-8 flex items-center justify-center bg-white rounded-md shadow-sm text-gray-500 hover:text-pink-600 active:bg-gray-100"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                  <input type="number" id="qty-pack" value="0" class="w-14 text-center font-bold text-base bg-transparent outline-none text-gray-800" onfocus="if(this.value==='0')this.value=''" onblur="if(this.value==='')this.value='0'">
+                  <button onclick="changeQty('qty-pack', 1)" class="w-8 h-8 flex items-center justify-center bg-white rounded-md shadow-sm text-pink-600 active:bg-pink-50"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between py-2">
+                <span class="text-gray-600 font-medium text-sm">PCS</span>
+                <div class="flex items-center bg-gray-50 rounded-lg p-1 border border-gray-200">
+                  <button onclick="changeQty('qty-pcs', -1)" class="w-8 h-8 flex items-center justify-center bg-white rounded-md shadow-sm text-gray-500 hover:text-pink-600 active:bg-gray-100"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                  <input type="number" id="qty-pcs" value="0" class="w-14 text-center font-bold text-base bg-transparent outline-none text-gray-800" onfocus="if(this.value==='0')this.value=''" onblur="if(this.value==='')this.value='0'">
+                  <button onclick="changeQty('qty-pcs', 1)" class="w-8 h-8 flex items-center justify-center bg-white rounded-md shadow-sm text-pink-600 active:bg-pink-50"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- Section 4 -->
+          <section>
+            <div class="flex justify-between items-center mb-2">
+              <h3 class="text-sm font-bold text-pink-600">4. Target UOM HHT</h3>
+              <span class="text-[9px] text-pink-600 font-bold bg-pink-50 border border-pink-100 px-2 py-0.5 rounded uppercase tracking-wider">Data Paten</span>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center justify-between">
+              <span class="text-xs text-gray-400 font-bold">Satuan pada HHT:</span>
+              <span id="info-uom" class="font-extrabold text-lg text-pink-600 bg-pink-50 px-3 py-1 rounded-lg border border-pink-100">-</span>
+            </div>
+          </section>
+
+          <button onclick="calculateAndSave()" class="w-full py-4 rounded-xl font-bold text-white flex items-center justify-center gap-2 transition-all bg-pink-600 hover:bg-pink-700 active:scale-95 shadow-lg shadow-pink-200">
+            <i data-lucide="save" class="w-5 h-5"></i> HITUNG & SIMPAN
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. VIEW: HISTORY -->
+      <div id="view-history" class="p-4 flex flex-col h-full hidden">
+        <div class="flex justify-between items-center mb-4">
+          <span class="font-bold text-gray-700 text-sm">Total: <span id="history-count">0</span> data</span>
+          <button onclick="exportCSV()" class="bg-indigo-500 hover:bg-indigo-600 text-white px-3 py-2 rounded-lg text-xs font-bold flex items-center gap-2 shadow-sm transition-colors">
+            <i data-lucide="download" class="w-4 h-4"></i> EXPORT EXCEL
+          </button>
+        </div>
+
+        <div class="relative mb-4">
+          <input type="text" id="history-search" oninput="renderHistory()" placeholder="Cari di history..." class="w-full bg-white border border-gray-200 rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-pink-500 shadow-sm text-sm">
+          <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4"></i>
+        </div>
+
+        <div id="history-list" class="space-y-3 pb-4">
+          <!-- JS will populate history here -->
+        </div>
+      </div>
+
+      <!-- 5. VIEW: KNOWLEDGE -->
+      <div id="view-knowledge" class="p-4 hidden">
+        <div class="relative mb-6">
+          <input type="text" id="knowledge-search" oninput="renderKnowledge()" placeholder="Cari nama barang atau SKU..." class="w-full bg-white border border-gray-200 rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-pink-500 shadow-sm text-sm">
+          <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4"></i>
+        </div>
+        <div id="knowledge-list" class="space-y-4">
+          <!-- JS will populate knowledge here -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ============================================== -->
+    <!-- BOTTOM NAVIGATION -->
+    <!-- ============================================== -->
+    <div id="bottom-nav" class="bg-white border-t border-gray-100 flex justify-around py-2 px-2 pb-6 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-40 hidden shrink-0">
+      <button onclick="switchView('home')" id="nav-home" class="flex flex-col items-center p-2 min-w-[64px] rounded-xl transition-all text-gray-400">
+        <i data-lucide="home" class="w-6 h-6 mb-1"></i>
+        <span class="text-[10px] font-medium">Home</span>
+      </button>
+      <button onclick="switchView('calc')" id="nav-calc" class="flex flex-col items-center p-2 min-w-[64px] rounded-xl transition-all text-gray-400">
+        <i data-lucide="calculator" class="w-6 h-6 mb-1"></i>
+        <span class="text-[10px] font-medium">Calc</span>
+      </button>
+      <button onclick="switchView('history')" id="nav-history" class="flex flex-col items-center p-2 min-w-[64px] rounded-xl transition-all text-gray-400">
+        <i data-lucide="history" class="w-6 h-6 mb-1"></i>
+        <span class="text-[10px] font-medium">History</span>
+      </button>
+      <button onclick="switchView('knowledge')" id="nav-knowledge" class="flex flex-col items-center p-2 min-w-[64px] rounded-xl transition-all text-gray-400">
+        <i data-lucide="book-open" class="w-6 h-6 mb-1"></i>
+        <span class="text-[10px] font-medium">Guide</span>
+      </button>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- CUSTOM ALERT MODAL -->
+    <!-- ============================================== -->
+    <div id="alert-modal" class="absolute inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 hidden">
+      <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl text-center">
+        <div class="w-12 h-12 bg-pink-100 rounded-full flex items-center justify-center mx-auto mb-3 text-pink-600">
+          <i data-lucide="package" class="w-6 h-6"></i>
+        </div>
+        <h3 id="alert-title" class="text-lg font-bold text-gray-800 mb-1">Hasil</h3>
+        <div id="alert-formula" class="bg-gray-50 border border-gray-100 rounded-xl p-3 my-4 text-xs font-mono text-gray-600 whitespace-pre-line text-left"></div>
+        <div class="my-4">
+          <span class="text-[10px] text-gray-400 font-bold tracking-wider block mb-1">HASIL UNTUK HHT</span>
+          <div id="alert-result" class="text-5xl font-extrabold text-pink-600 tracking-tight">0</div>
+        </div>
+        <button onclick="closeAlert()" class="w-full bg-pink-600 text-white font-bold py-3.5 rounded-xl hover:bg-pink-700 active:scale-95 transition-all shadow-lg mt-2">
+          OK / LANJUTKAN
+        </button>
+      </div>
+    </div>
+
+  </div> <!-- End Main Container -->
+
+  <!-- ============================================== -->
+  <!-- JAVASCRIPT LOGIC -->
+  <!-- ============================================== -->
+  <script>
+    const db = [
+        { sku: "8882837", name: "PACKAGING PIZZA WHOLE", pcsPerPack: 50, packPerCtn: null, pcsPerCtn: null, uomHht: "PC", function: "Kemasan karton untuk menjaga bentuk dan suhu satu loyang pizza utuh (whole pizza) agar tetap aman." },
+        { sku: "8884091", name: "PACKAGING PIZZA SLICE", pcsPerPack: 250, packPerCtn: null, pcsPerCtn: null, uomHht: "PC", function: "Kemasan praktis berbentuk segitiga untuk menyajikan satu potong pizza (slice)." },
+        { sku: "9052895", name: "ECORASA PET CUP LID 12OZ", pcsPerPack: 50, packPerCtn: 20, pcsPerCtn: 1000, uomHht: "C1000", function: "Tutup kemasan PET transparan khusus untuk gelas minuman Matcha Float." },
+        { sku: "9052901", name: "ECORASA PP CUP BASE 12OZ", pcsPerPack: 50, packPerCtn: 20, pcsPerCtn: 1000, uomHht: "C1000", function: "Wadah kemasan gelas PP 12oz untuk penyajian utama Matcha Float." },
+        { sku: "5157693", name: "MFP HOT GRAN 2 WHITE SET", pcsPerPack: null, packPerCtn: null, pcsPerCtn: null, uomHht: "C1200", function: "" },
+        { sku: "8202406", name: "TUSUK SATE BENDERA 18 CM", pcsPerPack: 200, packPerCtn: 20, pcsPerCtn: 4000, uomHht: "PK", function: "Tusuk sate 18 cm dengan ujung berbentuk bendera untuk melengkapi sajian Oden." },
+        { sku: "8676917", name: "SENDOK ICE CREAM", pcsPerPack: 80, packPerCtn: 25, pcsPerCtn: 2000, uomHht: "C25", function: "Sendok plastik berukuran kecil yang dikhususkan untuk menyantap es krim." },
+        { sku: "8764133", name: "BF MEGUMI 8-1 GRILL MOKUME", pcsPerPack: 50, packPerCtn: 12, pcsPerCtn: 600, uomHht: "C600", function: "Kemasan bento bergaya Jepang untuk menu Set Bento Yaki Saba dan Set Bento Tamago Chicken Katsu." },
+        { sku: "99509856", name: "BIO DELICA WHITE YUUWAKU 20-13", pcsPerPack: 50, packPerCtn: 12, pcsPerCtn: 600, uomHht: "C600", function: "Kemasan untuk menyajikan menu Bento Omurice Karaage." },
+        { sku: "9900691", name: "CUP PUDDING 35ML", pcsPerPack: 50, packPerCtn: 50, pcsPerCtn: 2500, uomHht: "CTN", function: "Wadah cup kecil (35ml) untuk mengemas aneka saus." },
+        { sku: "10159781", name: "BF 17-17 TWIST SHU", pcsPerPack: 50, packPerCtn: 18, pcsPerCtn: 900, uomHht: "CTN", function: "Kemasan bento khusus untuk penyajian Set Bento Donburi Chicken Truffle." },
+        { sku: "10416150", name: "BIO DELICA SARAERU D24B", pcsPerPack: 50, packPerCtn: 12, pcsPerCtn: 600, uomHht: "PK", function: "Kemasan yang dikhususkan untuk porsi Bento Curry Omurice." },
+        { sku: "10419199", name: "CHUO M20-16", pcsPerPack: 50, packPerCtn: 12, pcsPerCtn: 600, uomHht: "PK", function: "Kemasan berbentuk lonjong untuk porsi reguler Bento Omurice Karaage." },
+        { sku: "10366387", name: "TX 2A", pcsPerPack: 50, packPerCtn: 20, pcsPerCtn: 1000, uomHht: "C1000", function: "Kemasan baki praktis untuk area etalase agar customer mudah mengambil produk." },
+        { sku: "5157754", name: "GX 2A", pcsPerPack: 50, packPerCtn: 20, pcsPerCtn: 1000, uomHht: "C1000", function: "Kemasan baki transparan untuk memudahkan customer mengambil produk jajanan secara mandiri." },
+        { sku: "9390980", name: "CUP ODEN 30 OZ", pcsPerPack: 50, packPerCtn: 5, pcsPerCtn: 250, uomHht: "C250", function: "Wadah mangkuk kapasitas besar (30 oz) untuk porsi lengkap sajian Oden." },
+        { sku: "9647985", name: "LID CUP ODEN 30 OZ", pcsPerPack: 50, packPerCtn: 10, pcsPerCtn: 500, uomHht: "CTN", function: "Tutup kedap cairan untuk mangkuk Oden 30 oz agar kuah tidak tumpah." },
+        { sku: "9391024", name: "CUP ODEN 20 OZ", pcsPerPack: 50, packPerCtn: 24, pcsPerCtn: 1200, uomHht: "C1200", function: "Wadah mangkuk berkapasitas 20 oz untuk porsi reguler sajian Oden." },
+        { sku: "9437111", name: "LID CUP ODEN 20 OZ", pcsPerPack: 50, packPerCtn: 20, pcsPerCtn: 1000, uomHht: "C1000", function: "Tutup mangkuk Oden 20 oz yang rapat agar suhu kuah tetap terjaga." },
+        { sku: "3816752", name: "MIKA TRAY ALT 11 B", pcsPerPack: 250, packPerCtn: 2, pcsPerCtn: 500, uomHht: "PCS", function: "Kemasan mika bening yang pas untuk menyajikan ayam panggang utuh (whole chicken)." },
+        { sku: "3816974", name: "KERTAS NASI PUTIH", pcsPerPack: 100, packPerCtn: 30, pcsPerCtn: 3000, uomHht: "CTN", function: "Kertas pembungkus anti-lengket khusus untuk membungkus porsi nasi." },
+        { sku: "3816974-10", name: "H 1 B", pcsPerPack: 100, packPerCtn: 20, pcsPerCtn: 2000, uomHht: "PC50", function: "Kemasan pembungkus untuk Set Nasi Ayam Bakar dan menu Fried Chicken Combo." },
+        { sku: "3816981", name: "H 2 B", pcsPerPack: 100, packPerCtn: 20, pcsPerCtn: 2000, uomHht: "PC50", function: "" },
+        { sku: "3816998", name: "H 3 B", pcsPerPack: 100, packPerCtn: 20, pcsPerCtn: 2000, uomHht: "PC50", function: "" },
+        { sku: "3817018", name: "H 7 B", pcsPerPack: null, packPerCtn: null, pcsPerCtn: null, uomHht: "PC50", function: "" },
+        { sku: "3817025", name: "H 24 B", pcsPerPack: 100, packPerCtn: 40, pcsPerCtn: 4000, uomHht: "PC50", function: "Kemasan kertas berbentuk panjang untuk menyajikan Okonomiyaki Roll (Hashimaki)." },
+        { sku: "3817131", name: "LB 16", pcsPerPack: 50, packPerCtn: 12, pcsPerCtn: 600, uomHht: "PC50", function: "Wadah bento utama untuk porsi Set Bento Chicken Teriyaki atau Shrimp Tempura." },
+        { sku: "3817162", name: "LB 16 LID", pcsPerPack: 50, packPerCtn: 12, pcsPerCtn: 600, uomHht: "PC50", function: "Tutup transparan untuk wadah LB 16 pada porsi Set Bento Chicken Teriyaki/Tempura." },
+        { sku: "3817322", name: "TUSUK SATE 10 CM", pcsPerPack: 100, packPerCtn: null, pcsPerCtn: null, uomHht: "PC100", function: "Tusuk kayu bambu ukuran pendek (10 cm) untuk aneka jajanan kecil." },
+        { sku: "3817339", name: "TUSUK SATE 18 CM", pcsPerPack: 100, packPerCtn: null, pcsPerCtn: null, uomHht: "PC100", function: "Tusuk kayu bambu ukuran standar (18 cm) khusus untuk produk sosis." },
+        { sku: "3817513", name: "LB 520", pcsPerPack: 25, packPerCtn: 8, pcsPerCtn: 200, uomHht: "PC50", function: "Wadah bento ukuran ekstra untuk menyajikan porsi ayam utuh (whole chicken)." },
+        { sku: "3817520", name: "LB 520 LID", pcsPerPack: 25, packPerCtn: 8, pcsPerCtn: 200, uomHht: "PC50", function: "Tutup tebal yang dipasangkan dengan wadah LB 520 untuk ayam utuh." },
+        { sku: "3891230", name: "DB 312 BLACK", pcsPerPack: 50, packPerCtn: 18, pcsPerCtn: 900, uomHht: "PC50", function: "Wadah mangkuk hitam untuk menyajikan hidangan Set Bowl (Blackpepper/Bulgogi/Cheese)." },
+        { sku: "3891247", name: "DB 312 LID", pcsPerPack: 50, packPerCtn: 18, pcsPerCtn: 900, uomHht: "PC50", function: "Tutup mangkuk untuk menjaga panas hidangan Set Bowl (Blackpepper/Bulgogi/Cheese)." },
+        { sku: "3905999", name: "TUSUK SATE BENDERA 15 CM", pcsPerPack: null, packPerCtn: null, pcsPerCtn: null, uomHht: "PC100", function: "Tusuk sate 15 cm dengan ujung berbentuk bendera." },
+        { sku: "5867479", name: "MIKA TRAY GX-2A", pcsPerPack: 50, packPerCtn: 20, pcsPerCtn: 1000, uomHht: "C1000", function: "Kemasan mika tray agar customer mudah mengambil makanan dari etalase." },
+        { sku: "6248161", name: "LB 520 SET", pcsPerPack: 25, packPerCtn: 8, pcsPerCtn: 200, uomHht: "PC50", function: "Satu set kemasan (wadah dan tutup) lengkap untuk ayam panggang utuh (whole chicken)." },
+        { sku: "6522438", name: "PAPER BOWL 650ML", pcsPerPack: 25, packPerCtn: 24, pcsPerCtn: 600, uomHht: "C600", function: "Mangkuk kertas 650ml yang ideal untuk menyajikan menu berkuah seperti Tteokbokki." },
+        { sku: "9113602", name: "CUP ICE CREAM 5 OZ", pcsPerPack: 50, packPerCtn: 20, pcsPerCtn: 1000, uomHht: "CTN", function: "Wadah cup kecil (5 oz) khusus untuk menyajikan es krim." },
+        { sku: "9460645", name: "HIRABUNE 18-11", pcsPerPack: 50, packPerCtn: 30, pcsPerCtn: 1500, uomHht: "C1500", function: "Kemasan kertas berbentuk perahu yang khas untuk menyajikan Takoyaki." },
+        { sku: "4498827", name: "PS-37", pcsPerPack: 50, packPerCtn: 12, pcsPerCtn: 600, uomHht: "C600", function: "Kemasan kokoh untuk porsi Bento Chahan atau varian Nasi Ayam Bakar/Rendang." },
+        { sku: "6262662", name: "SAUCE CONTAINER", pcsPerPack: 100, packPerCtn: 12, pcsPerCtn: 1200, uomHht: "C1200", function: "Wadah plastik cup ukuran kecil dengan tutup rapat untuk mengemas aneka saus pelengkap." },
+        { sku: "6411251", name: "PAPER STRAW WITH COVER PACK", pcsPerPack: 500, packPerCtn: 20, pcsPerCtn: 10000, uomHht: "C20", function: "Sedotan kertas ramah lingkungan yang dibungkus pembungkus pelindung satuan." },
+        { sku: "7990946", name: "LB-62", pcsPerPack: 50, packPerCtn: 12, pcsPerCtn: 600, uomHht: "C600", function: "Kemasan lebar berbentuk piring untuk menyajikan hidangan Okonomiyaki." },
+        { sku: "8764485", name: "OK-3-RNB NEGORO SET", pcsPerPack: 15, packPerCtn: 10, pcsPerCtn: 150, uomHht: "C150", function: "" },
+        { sku: "8904478", name: "WOODEN CHOPSTICK", pcsPerPack: 100, packPerCtn: 10, pcsPerCtn: 1000, uomHht: "C1000", function: "Sumpit kayu untuk memudahkan customer menyantap hidangan bento/mi." },
+        { sku: "8904485", name: "WOODEN CUTLERIES", pcsPerPack: 100, packPerCtn: 10, pcsPerCtn: 1000, uomHht: "C1000", function: "Set peralatan makan berbahan kayu yang praktis dan ramah lingkungan." },
+        { sku: "10285626", name: "PAPER BOWL 360ML", pcsPerPack: 50, packPerCtn: 20, pcsPerCtn: 1000, uomHht: "CTN", function: "Mangkuk kertas 360ml untuk mewadahi sajian aneka prasmanan." },
+        { sku: "10285640", name: "PAPER BOWL 360ML LID", pcsPerPack: 50, packPerCtn: 20, pcsPerCtn: 1000, uomHht: "CTN", function: "Tutup rapat untuk mangkuk Paper Bowl 360ml pada menu sajian prasmanan." },
+        { sku: "10480885", name: "ANTI FOG CONTAINER", pcsPerPack: 25, packPerCtn: 20, pcsPerCtn: 500, uomHht: "CTN", function: "Kemasan bening anti-embun khusus untuk menjaga visual ayam utuh (whole chicken) panas." },
+        { sku: "10410967", name: "DISPOSABLE GLOVES", pcsPerPack: 200, packPerCtn: null, pcsPerCtn: null, uomHht: "PK", function: "Sarung tangan plastik higienis sekali pakai (disposable) untuk aktivitas makan." },
+        { sku: "9356795", name: "M28-6", pcsPerPack: 20, packPerCtn: 6, pcsPerCtn: 120, uomHht: "PC", function: "Kemasan khusus untuk menyusun aneka isian pada sajian Snake Platter." },
+        { sku: "10714409", name: "CZ-221 SAITAIAKA", pcsPerPack: 50, packPerCtn: 12, pcsPerCtn: 600, uomHht: "CTN", function: "Kemasan bento furikake" }
+    ];
+
+    let currentUser = null;
+    let historyData = [];
+    let selectedItemObj = null;
+
+    function switchView(viewId) {
+      document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${viewId}`).classList.remove('hidden');
+
+      if (viewId === 'login') {
+        document.getElementById('header-home').classList.add('hidden');
+        document.getElementById('header-other').classList.add('hidden');
+        document.getElementById('bottom-nav').classList.add('hidden');
+      } else if (viewId === 'home') {
+        document.getElementById('header-home').classList.remove('hidden');
+        document.getElementById('header-other').classList.add('hidden');
+        document.getElementById('bottom-nav').classList.remove('hidden');
+      } else {
+        document.getElementById('header-home').classList.add('hidden');
+        document.getElementById('header-other').classList.remove('hidden');
+        document.getElementById('bottom-nav').classList.remove('hidden');
+        
+        const titles = { calc: 'UOM Calculator', history: 'History', knowledge: 'Knowledge Base' };
+        document.getElementById('header-title').innerText = titles[viewId];
+      }
+
+      // Update active state in bottom nav
+      const navIds = ['home', 'calc', 'history', 'knowledge'];
+      navIds.forEach(id => {
+        const btn = document.getElementById(`nav-${id}`);
+        if(btn) {
+          if (id === viewId) {
+            btn.classList.add('text-pink-600', 'scale-110');
+            btn.classList.remove('text-gray-400');
+          } else {
+            btn.classList.remove('text-pink-600', 'scale-110');
+            btn.classList.add('text-gray-400');
+          }
+        }
+      });
+
+      if (viewId === 'knowledge') renderKnowledge();
+      if (viewId === 'history') renderHistory();
+    }
+
+    function handleLogin() {
+      const name = document.getElementById('login-name').value.trim();
+      const nik = document.getElementById('login-nik').value.trim();
+      if (!name || !nik) {
+        alert('Nama dan NIK harus diisi!');
+        return;
+      }
+      currentUser = { name: name.toUpperCase(), nik: nik };
+      document.getElementById('user-display-name').innerText = currentUser.name;
+      switchView('home');
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      document.getElementById('login-name').value = '';
+      document.getElementById('login-nik').value = '';
+      switchView('login');
+    }
+
+    function handleSearchInput() {
+      const query = document.getElementById('calc-search').value.toLowerCase();
+      const dropdown = document.getElementById('calc-dropdown');
+      const clearBtn = document.getElementById('calc-clear-btn');
+      const searchIcon = document.getElementById('calc-search-icon');
+      
+      if(query.length > 0) {
+        clearBtn.classList.remove('hidden');
+        searchIcon.classList.add('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+        searchIcon.classList.remove('hidden');
+      }
+
+      const filtered = db.filter(i => i.name.toLowerCase().includes(query) || i.sku.includes(query));
+      
+      dropdown.innerHTML = '';
+      if (filtered.length > 0) {
+        filtered.forEach(item => {
+          const div = document.createElement('div');
+          div.className = "p-3 hover:bg-pink-50 border-b border-gray-50 cursor-pointer transition-colors";
+          div.innerHTML = `<div class="font-bold text-sm text-gray-800">${item.name}</div><div class="text-xs text-pink-600 font-medium">SKU: ${item.sku}</div>`;
+          div.onclick = () => selectItem(item);
+          dropdown.appendChild(div);
+        });
+      } else {
+        dropdown.innerHTML = '<div class="p-4 text-center text-gray-500 text-sm">Data tidak ditemukan</div>';
+      }
+    }
+
+    function selectItem(item) {
+      selectedItemObj = item;
+      document.getElementById('calc-search').value = `[${item.sku}] ${item.name}`;
+      document.getElementById('calc-dropdown').classList.add('hidden');
+      document.getElementById('calc-content-area').classList.remove('opacity-50', 'pointer-events-none');
+      
+      document.getElementById('info-pcs-pack').innerText = item.pcsPerPack || '-';
+      document.getElementById('info-pack-ctn').innerText = item.packPerCtn || '-';
+      document.getElementById('info-pcs-ctn').innerText = item.pcsPerCtn || '-';
+      document.getElementById('info-uom').innerText = item.uomHht || '-';
+      
+      // Reset qty
+      document.getElementById('qty-ctn').value = 0;
+      document.getElementById('qty-pack').value = 0;
+      document.getElementById('qty-pcs').value = 0;
+    }
+
+    function clearSelection() {
+      selectedItemObj = null;
+      document.getElementById('calc-search').value = '';
+      document.getElementById('calc-clear-btn').classList.add('hidden');
+      document.getElementById('calc-search-icon').classList.remove('hidden');
+      document.getElementById('calc-content-area').classList.add('opacity-50', 'pointer-events-none');
+      
+      document.getElementById('info-pcs-pack').innerText = '-';
+      document.getElementById('info-pack-ctn').innerText = '-';
+      document.getElementById('info-pcs-ctn').innerText = '-';
+      document.getElementById('info-uom').innerText = '-';
+    }
+
+    function changeQty(id, amount) {
+      const el = document.getElementById(id);
+      let val = parseInt(el.value) || 0;
+      val += amount;
+      if (val < 0) val = 0;
+      el.value = val;
+    }
+
+    function parseUomDivisor(uomStr, rPcsCtn, rPcsPack, rPackCtn) {
+      if (!uomStr || uomStr === '-') return 1;
+      let str = uomStr.toUpperCase().trim();
+      
+      if (str === 'PC' || str === 'PCS') return 1;
+      if (str === 'CTN' && rPcsCtn) return parseInt(rPcsCtn);
+      if ((str === 'PK' || str === 'PACK') && rPcsPack) return parseInt(rPcsPack);
+      
+      const match = str.match(/\d+/);
+      const uomNumber = match ? parseInt(match[0]) : null;
+
+      if (uomNumber) {
+          // Kasus 3: C20, C25 (Angka merujuk pada jumlah Pack/CTN) -> Satuan HHT = Karton
+          if (str.startsWith('C') && rPackCtn && uomNumber === parseInt(rPackCtn)) {
+              return parseInt(rPcsCtn);
+          }
+          // Kasus 4: C1000, C2000 (Angka merujuk pada jumlah PCS/CTN) -> Satuan HHT = Karton
+          if (str.startsWith('C') && rPcsCtn && uomNumber === parseInt(rPcsCtn)) {
+              return parseInt(rPcsCtn);
+          }
+          // Kasus 5: PC50, PC100 (Angka merujuk pada PCS/Pack) -> Satuan HHT = Pack
+          if (str.startsWith('PC') && rPcsPack && uomNumber === parseInt(rPcsPack)) {
+              return parseInt(rPcsPack);
+          }
+          return uomNumber; // Fallback
+      }
+      return 1;
+    }
+
+    function calculateAndSave() {
+      if (!selectedItemObj) return;
+
+      const qtyCtn = parseInt(document.getElementById('qty-ctn').value) || 0;
+      const qtyPack = parseInt(document.getElementById('qty-pack').value) || 0;
+      const qtyPcs = parseInt(document.getElementById('qty-pcs').value) || 0;
+
+      const rPcsCtn = selectedItemObj.pcsPerCtn || 0;
+      const rPcsPack = selectedItemObj.pcsPerPack || 0;
+      const rPackCtn = selectedItemObj.packPerCtn || 0;
+
+      const totalPcs = (qtyCtn * rPcsCtn) + (qtyPack * rPcsPack) + qtyPcs;
+
+      if (totalPcs === 0) {
+        alert('Jumlah fisik belum diinput!');
+        return;
+      }
+
+      const uomHht = selectedItemObj.uomHht;
+      const divisor = parseUomDivisor(uomHht, rPcsCtn, rPcsPack, rPackCtn);
+      
+      if (divisor === 0) {
+        alert('Pembagi UOM tidak valid!');
+        return;
+      }
+
+      const result = totalPcs / divisor;
+      const finalResult = Number.isInteger(result) ? result : parseFloat(result.toFixed(2));
+
+      // Build formula text for alert
+      const formulaStr = 
+        `[1] Fisik => (${qtyCtn} Ctn × ${rPcsCtn}) + (${qtyPack} Pck × ${rPcsPack}) + ${qtyPcs} Pcs\n` +
+        `[2] Total => ${totalPcs} Pcs\n` +
+        `[3] Aturan HHT => Pembagi UOM (${uomHht}) adalah ${divisor}\n` +
+        `\n=> Rumus Akhir = ${totalPcs} ÷ ${divisor}`;
+
+      // Show alert
+      document.getElementById('alert-formula').innerText = formulaStr;
+      document.getElementById('alert-result').innerText = finalResult;
+      document.getElementById('alert-modal').classList.remove('hidden');
+
+      // Save History
+      const record = {
+        id: Date.now().toString(),
+        timestamp: new Date().toLocaleString('id-ID'),
+        userName: currentUser.name,
+        userNik: currentUser.nik,
+        sku: selectedItemObj.sku,
+        name: selectedItemObj.name,
+        inputs: { ctn: qtyCtn, pack: qtyPack, pcs: qtyPcs },
+        uomHht: uomHht,
+        totalPcs: totalPcs,
+        result: finalResult
+      };
+      historyData.unshift(record);
+
+      // Reset
+      document.getElementById('qty-ctn').value = 0;
+      document.getElementById('qty-pack').value = 0;
+      document.getElementById('qty-pcs').value = 0;
+    }
+
+    function closeAlert() {
+      document.getElementById('alert-modal').classList.add('hidden');
+    }
+
+    function renderHistory() {
+      const q = document.getElementById('history-search').value.toLowerCase();
+      const list = document.getElementById('history-list');
+      
+      const filtered = historyData.filter(i => i.name.toLowerCase().includes(q) || i.sku.includes(q));
+      document.getElementById('history-count').innerText = filtered.length;
+      
+      list.innerHTML = '';
+      if(filtered.length === 0) {
+        list.innerHTML = '<div class="text-center text-gray-400 mt-10 py-10 bg-white rounded-2xl border border-dashed border-gray-200 text-sm">Belum ada riwayat.</div>';
+        return;
+      }
+
+      filtered.forEach(item => {
+        list.innerHTML += `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col relative overflow-hidden">
+            <div class="absolute top-0 right-0 bg-green-50 text-green-700 font-bold px-4 py-2 rounded-bl-2xl border-l border-b border-green-100 text-right">
+               <div class="text-[10px] text-green-600/80 mb-0.5 leading-none">HASIL</div>
+               <div class="text-xl leading-none">${item.result}</div>
+            </div>
+            <div class="text-[10px] text-gray-400 mb-1">${item.timestamp}</div>
+            <h4 class="font-bold text-gray-800 leading-tight pr-20 text-sm">${item.name}</h4>
+            <span class="text-pink-600 text-[10px] font-extrabold tracking-wider mb-3">SKU: ${item.sku}</span>
+            <div class="flex items-center gap-2 text-xs text-gray-600 bg-gray-50 p-2 rounded-lg mt-auto overflow-x-auto">
+               <span class="whitespace-nowrap"><b class="text-gray-800">${item.inputs.ctn}</b> Ctn</span>
+               <span class="text-gray-300">•</span>
+               <span class="whitespace-nowrap"><b class="text-gray-800">${item.inputs.pack}</b> Pack</span>
+               <span class="text-gray-300">•</span>
+               <span class="whitespace-nowrap"><b class="text-gray-800">${item.inputs.pcs}</b> Pcs</span>
+               <span class="ml-auto bg-white px-2 py-1 rounded shadow-sm border border-gray-200 font-mono text-[10px] shrink-0">UOM: ${item.uomHht}</span>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function exportCSV() {
+      if (historyData.length === 0) {
+        alert("History kosong! Tidak ada data untuk diekspor.");
+        return;
+      }
+      
+      const headers = ['Waktu', 'User', 'NIK', 'SKU', 'Nama Item', 'Input CTN', 'Input PACK', 'Input PCS', 'UOM HHT', 'Total PCS', 'Hasil (Input HHT)'];
+      const csvRows = [headers.join(';')]; // Pakai ; untuk Excel Indonesia
+      
+      historyData.forEach(row => {
+        const cleanName = row.name.replace(/"/g, '""');
+        const values = [
+          `"${row.timestamp}"`,
+          `"${row.userName}"`,
+          `"${row.userNik}"`,
+          `"${row.sku}"`,
+          `"${cleanName}"`,
+          row.inputs.ctn,
+          row.inputs.pack,
+          row.inputs.pcs,
+          `"${row.uomHht}"`,
+          row.totalPcs,
+          row.result
+        ];
+        csvRows.push(values.join(';'));
+      });
+
+      const csvContent = "\ufeff" + csvRows.join('\n'); // Tambah BOM
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", `DPACK_History_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderKnowledge() {
+      const q = document.getElementById('knowledge-search').value.toLowerCase();
+      const list = document.getElementById('knowledge-list');
+      
+      const filtered = db.filter(i => i.name.toLowerCase().includes(q) || i.sku.includes(q));
+      
+      list.innerHTML = '';
+      filtered.forEach(item => {
+        list.innerHTML += `
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex flex-col gap-3">
+            <div class="flex gap-4">
+              <div class="w-16 h-16 bg-pink-50 rounded-xl flex items-center justify-center shrink-0 text-pink-400">
+                <i data-lucide="package" class="w-7 h-7"></i>
+              </div>
+              <div>
+                <span class="text-pink-600 text-[10px] font-extrabold tracking-wider">SKU: ${item.sku}</span>
+                <h4 class="font-bold text-gray-800 text-sm mb-1 leading-tight">${item.name}</h4>
+                <p class="text-gray-500 text-xs leading-relaxed">${item.function || '-'}</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-2 mt-1 pt-3 border-t border-gray-100">
+              <div class="bg-gray-50 rounded-lg p-2 text-center">
+                <span class="block text-[8px] text-gray-400 font-bold mb-0.5">PCS/PACK</span>
+                <span class="text-xs font-bold text-gray-700">${item.pcsPerPack || '-'}</span>
+              </div>
+              <div class="bg-gray-50 rounded-lg p-2 text-center">
+                <span class="block text-[8px] text-gray-400 font-bold mb-0.5">PACK/CTN</span>
+                <span class="text-xs font-bold text-gray-700">${item.packPerCtn || '-'}</span>
+              </div>
+              <div class="bg-gray-50 rounded-lg p-2 text-center">
+                <span class="block text-[8px] text-gray-400 font-bold mb-0.5">PCS/CTN</span>
+                <span class="text-xs font-bold text-gray-700">${item.pcsPerCtn || '-'}</span>
+              </div>
+              <div class="bg-pink-50 rounded-lg p-2 text-center border border-pink-100">
+                <span class="block text-[8px] text-pink-500 font-bold mb-0.5">UOM HHT</span>
+                <span class="text-xs font-bold text-pink-700">${item.uomHht || '-'}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+      lucide.createIcons(); // Render ulang icon Lucide yg baru ditambahkan
+    }
+
+    // Inisialisasi awal icon
+    lucide.createIcons();
+    
+    // Sembunyikan dropdown saat klik di luar
+    document.addEventListener('click', function(event) {
+        const searchInput = document.getElementById('calc-search');
+        const dropdown = document.getElementById('calc-dropdown');
+        if (!searchInput.contains(event.target) && !dropdown.contains(event.target)) {
+            dropdown.classList.add('hidden');
+        }
+    });
+  </script>
+</body>
+</html>
